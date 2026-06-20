@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KU BAPYAK | 고려대학교 선후배 밥약 관리</title>
+  
+  <!-- Styling -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- FontAwesome for Premium Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet.js (Map Library) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+
+  <div id="app-container">
+    
+    <!-- NAVIGATION BAR -->
+    <nav class="navbar" id="main-navbar" style="display: none;">
+      <a class="brand" onclick="navigateTo('home')">
+        <span class="crimson">KU</span> <span class="gold">BAPYAK</span>
+      </a>
+      
+      <ul class="nav-links">
+        <li class="nav-item" id="nav-home"><a onclick="navigateTo('home')"><i class="fa-solid fa-house"></i> 대시보드</a></li>
+        <li class="nav-item" id="nav-apply"><a onclick="navigateTo('apply')"><i class="fa-solid fa-paper-plane"></i> 밥약 신청</a></li>
+        <li class="nav-item" id="nav-inbox">
+          <a onclick="navigateTo('inbox')">
+            <i class="fa-solid fa-inbox"></i> 알림/수락 
+            <span id="nav-inbox-badge" class="badge-count" style="display:none;">0</span>
+          </a>
+        </li>
+        <li class="nav-item" id="nav-recom"><a onclick="navigateTo('recom')"><i class="fa-solid fa-utensils"></i> 맛집 추천</a></li>
+        <li class="nav-item" id="nav-map"><a onclick="navigateTo('map')"><i class="fa-solid fa-map-location-dot"></i> 안암 지도</a></li>
+        <li class="nav-item" id="nav-calendar"><a onclick="navigateTo('calendar')"><i class="fa-solid fa-calendar-days"></i> 캘린더</a></li>
+      </ul>
+      
+      <div class="nav-auth">
+        <div class="notification-bell" onclick="toggleNotificationPopup(event)">
+          <i class="fa-solid fa-bell"></i>
+          <span id="bell-badge" class="badge-count" style="display:none;">0</span>
+        </div>
+        <div class="user-badge" onclick="navigateTo('mypage')">
+          <div class="avatar" id="nav-user-avatar">채</div>
+          <span id="nav-user-name" style="font-size: 14px; font-weight: 600; cursor: pointer;">송채운</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i> 로그아웃</button>
+      </div>
+    </nav>
+    
+    <!-- NOTIFICATION DROPDOWN POPUP -->
+    <div class="notif-popup" id="notif-dropdown">
+      <div class="notif-header">
+        <h4>알림함</h4>
+        <button class="btn btn-secondary btn-sm" onclick="markAllNotificationsRead()" style="padding: 4px 8px; font-size: 11px;">모두 읽음</button>
+      </div>
+      <div class="notif-list" id="notif-list-container">
+        <!-- Notifications dynamically injected -->
+      </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="main-content">
+      
+      <!-- P-01 LANDING VIEW -->
+      <section id="landing-view" class="page-view">
+        <div class="landing-hero">
+          <div class="hero-text">
+            <div class="hero-badge">
+              <i class="fa-solid fa-graduation-cap"></i> 고려대학교 공식 밥약 문화 지원 플랫폼
+            </div>
+            <h1>밥약 신청부터<br>안암 맛집 탐색까지,<br><span class="crimson" style="color:var(--primary-light)">KU BAPYAK</span></h1>
+            <p>
+              약속 잡기 위해 끊임없이 오갔던 카카오톡 메시지는 이제 그만. 
+              학과 선배 검색, 실시간 시간대 조율, 캘린더 연동 및 식당 추천까지 
+              한 번에 해결해 보세요.
+            </p>
+            <div class="hero-buttons">
+              <button class="btn btn-primary btn-lg" onclick="navigateTo('login')">로그인</button>
+              <button class="btn btn-secondary btn-lg" onclick="navigateTo('signup')">회원가입</button>
+            </div>
+          </div>
+          <div class="hero-image">
+            <div class="hero-graphic">
+              <div class="hero-card hc-1">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                  <div class="avatar">민</div>
+                  <div>
+                    <h5 style="margin: 0; font-size: 13px;">김민지 선배님</h5>
+                    <p style="margin: 0; font-size: 10px; color: var(--text-muted);">불어불문 23학번</p>
+                  </div>
+                </div>
+                <div style="margin-top: 10px; font-size: 11px; background: rgba(255,255,255,0.05); padding: 8px; border-radius: var(--radius-sm);">
+                  📢 <strong>밥약 매칭!</strong> 내일 12:00 고른햇살에서 봐요!
+                </div>
+              </div>
+              <div class="hero-card hc-2">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 11px; font-weight: 700; color: var(--accent-gold);"><i class="fa-solid fa-map-pin"></i> 안암 맛집 추천</span>
+                  <span style="font-size: 10px; color: var(--success);">★ 4.8</span>
+                </div>
+                <h4 style="margin: 0 0 4px 0; font-size: 14px;">고른햇살</h4>
+                <p style="margin: 0; font-size: 11px; color: var(--text-muted);">참치폭탄김밥과 고소한 라볶이의 명가</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- P-02 SIGN UP VIEW -->
+      <section id="signup-view" class="page-view">
+        <div class="auth-container glass-panel">
+          <div class="auth-header">
+            <h2>회원가입</h2>
+            <p>고려대학교 학생 인증 및 계정 생성</p>
+          </div>
+          
+          <form id="signup-form" onsubmit="handleSignup(event)">
+            <div class="form-group">
+              <label class="form-label" for="signup-id">학번 (8자리)</label>
+              <input type="text" id="signup-id" class="form-control" placeholder="예: 2026131107" required maxlength="8" pattern="\d{8}">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="signup-name">이름</label>
+              <input type="text" id="signup-name" class="form-control" placeholder="성함 입력" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="signup-email">학교 이메일 (@korea.ac.kr)</label>
+              <input type="email" id="signup-email" class="form-control" placeholder="username@korea.ac.kr" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="signup-dept">학과 선택</label>
+              <select id="signup-dept" class="form-control" required>
+                <option value="" disabled selected>학과를 선택하세요</option>
+                <option value="불어불문학과">불어불문학과</option>
+                <option value="국어국문학과">국어국문학과</option>
+                <option value="철학과">철학과</option>
+                <option value="컴퓨터학과">컴퓨터학과</option>
+                <option value="경영학과">경영학과</option>
+                <option value="정치외교학과">정치외교학과</option>
+                <option value="전기전자공학부">전기전자공학부</option>
+                <option value="화학공학과">화학공학과</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">역할 선택 (밥약 포지션)</label>
+              <div class="auth-role-select">
+                <div class="role-option selected" onclick="selectSignupRole(this, 'junior')">
+                  <input type="radio" name="signup-role" id="role-junior" value="junior" checked>
+                  <label for="role-junior"><i class="fa-solid fa-child"></i> 후배</label>
+                </div>
+                <div class="role-option" onclick="selectSignupRole(this, 'senior')">
+                  <input type="radio" name="signup-role" id="role-senior" value="senior">
+                  <label for="role-senior"><i class="fa-solid fa-user-tie"></i> 선배</label>
+                </div>
+                <div class="role-option" onclick="selectSignupRole(this, 'both')">
+                  <input type="radio" name="signup-role" id="role-both" value="both">
+                  <label for="role-both"><i class="fa-solid fa-arrows-spin"></i> 둘 다</label>
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="signup-pw">비밀번호 (8자 이상, 영문+숫자)</label>
+              <input type="password" id="signup-pw" class="form-control" placeholder="비밀번호 입력" required minlength="8">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="signup-pw2">비밀번호 재확인</label>
+              <input type="password" id="signup-pw2" class="form-control" placeholder="동일 비밀번호 재입력" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top: 10px;">이메일 인증코드 발송</button>
+          </form>
+          
+          <p style="text-align:center; font-size:13px; margin-top:20px;">
+            이미 계정이 있으신가요? <a onclick="navigateTo('login')" style="color:var(--accent-gold); cursor:pointer; font-weight:700;">로그인하기</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- P-03 LOGIN VIEW -->
+      <section id="login-view" class="page-view">
+        <div class="auth-container glass-panel">
+          <div class="auth-header">
+            <h2>로그인</h2>
+            <p>KU BAPYAK 서비스 시작하기</p>
+          </div>
+          
+          <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="form-group">
+              <label class="form-label" for="login-id">학번</label>
+              <input type="text" id="login-id" class="form-control" placeholder="학번 8자리" required maxlength="8">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="login-pw">비밀번호</label>
+              <input type="password" id="login-pw" class="form-control" placeholder="비밀번호 입력" required>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+              <label class="checkbox-group">
+                <input type="checkbox" id="login-auto" checked>
+                <span>자동 로그인 유지</span>
+              </label>
+              <a onclick="findPassword()" style="color:var(--text-muted); font-size:13px; cursor:pointer;">비밀번호 찾기</a>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width:100%;">로그인</button>
+          </form>
+          
+          <p style="text-align:center; font-size:13px; margin-top:20px;">
+            처음이신가요? <a onclick="navigateTo('signup')" style="color:var(--accent-gold); cursor:pointer; font-weight:700;">회원가입하기</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- P-04 HOME DASHBOARD -->
+      <section id="home-view" class="page-view">
+        <div class="dashboard-grid">
+          
+          <!-- LEFT COL: D-DAY & NOTIFICATION -->
+          <div style="display:flex; flex-direction:column; gap:24px;">
+            
+            <!-- D-Day Banner -->
+            <div class="glass-panel dday-banner" id="dday-banner-container">
+              <div class="dday-info">
+                <div class="dday-text">
+                  <div class="hero-badge" style="margin-bottom: 12px; background: rgba(210,158,55,0.2); color: var(--accent-gold); border-color: rgba(210,158,55,0.4)">
+                    <i class="fa-solid fa-hourglass-half"></i> 확정된 밥약 일정
+                  </div>
+                  <h3 id="dday-title">확정된 일정이 없습니다</h3>
+                  <p id="dday-desc" style="color: rgba(255,255,255,0.6)">선배 검색 및 밥약 신청을 통해 첫 약속을 잡아보세요!</p>
+                </div>
+                <div class="dday-badge" id="dday-countdown">D-0</div>
+              </div>
+            </div>
+            
+            <!-- Recent Activity / Action Cards -->
+            <div class="glass-panel">
+              <h3 class="widget-title">빠른 메뉴 실행</h3>
+              <div class="quick-actions">
+                <div class="action-card" onclick="navigateTo('apply')">
+                  <i class="fa-solid fa-user-plus"></i>
+                  <span>선배 찾기 & 신청</span>
+                </div>
+                <div class="action-card" onclick="navigateTo('recom')">
+                  <i class="fa-solid fa-utensils"></i>
+                  <span>맛집 탐색 & 추천</span>
+                </div>
+                <div class="action-card" onclick="navigateTo('map')">
+                  <i class="fa-solid fa-map-location-dot"></i>
+                  <span>지도로 식당 찾기</span>
+                </div>
+                <div class="action-card" onclick="navigateTo('calendar')">
+                  <i class="fa-solid fa-calendar-days"></i>
+                  <span>나의 밥약 달력</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dashboard Notifications list -->
+            <div class="glass-panel">
+              <h3 class="widget-title">
+                최근 알림 
+                <button class="btn btn-secondary btn-sm" onclick="navigateTo('inbox')" style="padding: 4px 8px; font-size: 11px;">더보기</button>
+              </h3>
+              <div id="dash-notif-container" style="display:flex; flex-direction:column; gap:12px;">
+                <!-- Dynamically loaded recent notices -->
+              </div>
+            </div>
+            
+          </div>
+          
+          <!-- RIGHT COL: STATISTICS -->
+          <div>
+            <div class="glass-panel stats-card" style="height: 100%;">
+              <h3 class="widget-title">밥약 통계</h3>
+              
+              <div class="stat-circle">
+                <span class="stat-value" id="stats-total">0회</span>
+                <span class="stat-label">총 성사 횟수</span>
+              </div>
+              
+              <p style="text-align: center; font-size: 13px; margin: 10px 0 20px 0;" id="stats-level-text">
+                당신은 아직 아기 호랑이! 🐯
+              </p>
+              
+              <div class="stats-breakdown">
+                <div class="stat-item">
+                  <div class="stat-num" id="stats-senior">0회</div>
+                  <div class="stat-label">선배로서 사준 밥</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-num" id="stats-junior">0회</div>
+                  <div class="stat-label">후배로서 얻어먹은 밥</div>
+                </div>
+              </div>
+              
+              <div style="margin-top: 30px; background: rgba(255,255,255,0.02); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                <h5 style="font-size: 13px; margin-bottom: 10px; color: var(--accent-gold);"><i class="fa-solid fa-lightbulb"></i> 밥약 꿀팁</h5>
+                <ul style="font-size: 12px; color: var(--text-muted); padding-left: 16px; display:flex; flex-direction:column; gap:6px;">
+                  <li>첫 밥약 장소는 고른햇살이나 백소정이 무난해요!</li>
+                  <li>밥약 종료 후 '마이페이지'에서 후기를 남겨주시면 식당 평점에 반영돼요.</li>
+                  <li>날짜가 맞지 않을 땐 '반려(조율)' 기능을 통해 조율할 수 있습니다.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      </section>
+
+      <!-- P-05 REQUEST BAPYAK VIEW -->
+      <section id="apply-view" class="page-view">
+        
+        <!-- SEARCH & DIRECTORY VIEW -->
+        <div id="senior-directory-container">
+          <h2 style="margin-bottom: 10px;">밥약 상대 매칭</h2>
+          <p style="margin-bottom: 24px;">학번, 이름 또는 학과명으로 밥약을 신청할 고려대 선후배를 찾아보세요.</p>
+          
+          <div class="search-container">
+            <input type="text" id="senior-search-input" class="form-control" placeholder="선배 이름 또는 학과 검색 (예: 불어불문학과, 김민지)" onkeyup="filterSeniorsList()">
+            <button class="btn btn-primary" onclick="filterSeniorsList()"><i class="fa-solid fa-magnifying-glass"></i> 검색</button>
+          </div>
+          
+          <div class="seniors-grid" id="seniors-list-grid">
+            <!-- Dynamically populated senior cards -->
+          </div>
+        </div>
+        
+        <!-- REQUEST FORM (HIDDEN BY DEFAULT) -->
+        <div id="request-form-container" class="request-form-container glass-panel" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom: 1px solid var(--border-color); padding-bottom:12px;">
+            <h3>밥약 신청서 작성</h3>
+            <button class="btn btn-secondary btn-sm" onclick="cancelBapyakRequest()"><i class="fa-solid fa-arrow-left"></i> 뒤로가기</button>
+          </div>
+          
+          <div class="selected-senior-profile" id="selected-senior-profile">
+            <!-- Dynamically populated senior badge info -->
+          </div>
+          
+          <form id="bapyak-request-form" onsubmit="submitBapyakRequest(event)">
+            <input type="hidden" id="req-target-id">
+            
+            <div class="form-group">
+              <label class="form-label">희망 날짜 선택 (오늘부터 7일간 선택 가능, 복수 선택)</label>
+              <div class="calendar-selector" id="req-date-selector">
+                <!-- Dynamically generated days to click -->
+              </div>
+              <span style="font-size: 11px; color: var(--text-muted);">* 상대 선배가 수락 시, 선택하신 일정 중 하루를 확정하게 됩니다.</span>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="req-time">희망 시간대</label>
+              <select id="req-time" class="form-control" required>
+                <option value="lunch">점심 시간대 (11:30 ~ 14:00)</option>
+                <option value="dinner">저녁 시간대 (17:30 ~ 20:30)</option>
+                <option value="flexible">선배님이 편하신 시간대 (무관)</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="req-category">희망 식당 카테고리</label>
+              <select id="req-category" class="form-control" required>
+                <option value="flexible">선배님이 정해주시는 곳 (무관)</option>
+                <option value="korean">든든한 한식</option>
+                <option value="japanese">깔끔한 일식</option>
+                <option value="chinese">중식</option>
+                <option value="western">양식</option>
+                <option value="cafe">가벼운 브런치/디저트</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="req-memo">한마디 메모 (최대 100자)</label>
+              <textarea id="req-memo" class="form-control" rows="3" placeholder="예: 선배님 안녕하세요! 26학번 후배 OOO입니다. 만나 뵙고 학교 생활이나 동아리 팁 여쭤보고 싶습니다!" maxlength="100"></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">밥약 신청 전송</button>
+          </form>
+        </div>
+        
+      </section>
+
+      <!-- P-06 INBOX VIEW -->
+      <section id="inbox-view" class="page-view">
+        <h2 style="margin-bottom: 6px;">밥약 관리함</h2>
+        <p style="margin-bottom: 24px;">받은 신청 및 보낸 신청 내역을 관리하고, 일정을 조율해 보세요.</p>
+        
+        <div class="tab-nav">
+          <button class="tab-btn active" id="tab-received-btn" onclick="toggleInboxTab('received')">받은 신청</button>
+          <button class="tab-btn" id="tab-sent-btn" onclick="toggleInboxTab('sent')">보낸 신청</button>
+        </div>
+        
+        <div class="inbox-container" id="inbox-list-container" style="margin-top: 20px;">
+          <!-- Dynamically populated list items -->
+        </div>
+      </section>
+
+      <!-- P-07 RESTAURANT RECOMMENDATION VIEW -->
+      <section id="recom-view" class="page-view">
+        
+        <!-- RESTAURANTS DIRECTORY & FILTER -->
+        <div id="rest-directory-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom: 20px;">
+            <div>
+              <h2 style="margin-bottom: 4px;">안암 맛집 탐색</h2>
+              <p>고려대생들이 자주 가는 안암역 및 참살이길 근처 최고의 맛집들을 필터링해 보세요.</p>
+            </div>
+            <button class="btn btn-accent" onclick="openRandomRecommendation()"><i class="fa-solid fa-dice"></i> 오늘의 랜덤 추천!</button>
+          </div>
+          
+          <div class="recom-container">
+            <!-- Left Filter Panel -->
+            <div class="glass-panel filter-panel">
+              <h3>상세 필터</h3>
+              
+              <div class="filter-group">
+                <h4>음식 카테고리</h4>
+                <div class="filter-tags" id="filter-category">
+                  <span class="filter-tag active" onclick="toggleFilterTag(this, 'all')">전체</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'korean')">한식</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'japanese')">일식</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'chinese')">중식</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'western')">양식/기타</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'cafe')">카페</span>
+                </div>
+              </div>
+              
+              <div class="filter-group">
+                <h4>예산 범위</h4>
+                <div class="filter-tags" id="filter-price">
+                  <span class="filter-tag active" onclick="toggleFilterTag(this, 'all')">전체</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'under-10k')">1만원 이하</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '10k-20k')">1~2만원</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'over-20k')">2만원 이상</span>
+                </div>
+              </div>
+              
+              <div class="filter-group">
+                <h4>식사 인원</h4>
+                <div class="filter-tags" id="filter-capacity">
+                  <span class="filter-tag active" onclick="toggleFilterTag(this, 'all')">전체</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '2-4')">2인 ~ 4인</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '5-8')">5인 ~ 8인</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '9+')">9인 이상 단체</span>
+                </div>
+              </div>
+              
+              <div class="filter-group">
+                <h4>식당 분위기</h4>
+                <div class="filter-tags" id="filter-vibe">
+                  <span class="filter-tag active" onclick="toggleFilterTag(this, 'all')">전체</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'quiet')">조용한 대화</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'active')">활기찬/캐주얼</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, 'private')">프라이빗 룸</span>
+                </div>
+              </div>
+              
+              <div class="filter-group">
+                <h4>거리 필터 (도보)</h4>
+                <div class="filter-tags" id="filter-distance">
+                  <span class="filter-tag active" onclick="toggleFilterTag(this, 'all')">전체</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '5')">5분 이내</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '10')">10분 이내</span>
+                  <span class="filter-tag" onclick="toggleFilterTag(this, '15')">15분 이내</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Right Restaurants Grid -->
+            <div class="restaurants-view">
+              <div class="recom-header-bar">
+                <span style="font-size:14px; font-weight:600; color:var(--text-muted);" id="restaurants-count-label">총 15개의 식당</span>
+                <div style="display:flex; gap:10px;">
+                  <button class="btn btn-secondary btn-sm" onclick="navigateTo('map')"><i class="fa-solid fa-map-location-dot"></i> 지도로 보기</button>
+                </div>
+              </div>
+              
+              <div class="restaurants-grid" id="restaurants-list-grid">
+                <!-- Dynamically loaded restaurant cards -->
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- RESTAURANT DETAIL VIEW (HIDDEN BY DEFAULT) -->
+        <div id="rest-detail-panel" style="display:none;" class="glass-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+            <h3>식당 상세 정보</h3>
+            <button class="btn btn-secondary btn-sm" onclick="closeRestaurantDetail()"><i class="fa-solid fa-arrow-left"></i> 뒤로가기</button>
+          </div>
+          
+          <div class="rest-detail-container">
+            <div class="rest-detail-info">
+              <h2 id="detail-rest-name">고른햇살</h2>
+              <div class="stars" id="detail-rest-stars">★ 4.8 (후기 142개)</div>
+              
+              <img id="detail-rest-image" src="" alt="식당 이미지" style="width:100%; height:240px; object-fit:cover; border-radius:var(--radius-lg); margin-bottom:20px;">
+              
+              <table class="detail-table">
+                <tr>
+                  <th>카테고리</th>
+                  <td id="detail-rest-cat">한식/분식</td>
+                </tr>
+                <tr>
+                  <th>대표 메뉴</th>
+                  <td id="detail-rest-menu">참치김밥, 라볶이</td>
+                </tr>
+                <tr>
+                  <th>영업시간</th>
+                  <td id="detail-rest-hours">06:30 - 23:30</td>
+                </tr>
+                <tr>
+                  <th>전화번호</th>
+                  <td id="detail-rest-phone">02-953-3394</td>
+                </tr>
+                <tr>
+                  <th>주소</th>
+                  <td id="detail-rest-address">서울특별시 성북구 개운사길 27</td>
+                </tr>
+              </table>
+              
+              <button class="btn btn-primary btn-lg" id="detail-apply-btn" style="width:100%; margin-top:20px;">이 식당으로 선배에게 밥약 신청하기</button>
+            </div>
+            
+            <div>
+              <h3>학생들의 비공개 후기</h3>
+              <p style="font-size:12px; margin-bottom:20px;">밥약 완료 후 작성된 익명 후기 평점입니다. (본인만 상세 조회가 가능하며, 이곳에는 평균 별점과 전체 한줄평 목록만 익명 노출됩니다.)</p>
+              
+              <div class="review-list" id="detail-reviews-container">
+                <!-- Dynamically loaded reviews list -->
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </section>
+
+      <!-- P-08 MAP VIEW -->
+      <section id="map-view" class="page-view">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <div>
+            <h2 style="margin-bottom:4px;">밥약 안암 지도</h2>
+            <p>안암 캠퍼스 및 참살이길 근처 밥약 인기 맛집 위치를 확인해 보세요.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('recom')"><i class="fa-solid fa-list"></i> 리스트로 보기</button>
+        </div>
+        
+        <div class="map-view-layout">
+          <!-- Sidebar: Restaurants list -->
+          <div class="glass-panel map-sidebar">
+            <h4 style="margin-bottom:10px;">카테고리별 마커 토글</h4>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button class="btn btn-secondary btn-sm active" id="map-toggle-all" onclick="toggleMapCategory('all')">전체 보기</button>
+              <button class="btn btn-secondary btn-sm" id="map-toggle-korean" onclick="toggleMapCategory('korean')">🔴 한식</button>
+              <button class="btn btn-secondary btn-sm" id="map-toggle-japanese" onclick="toggleMapCategory('japanese')">🔵 일식</button>
+              <button class="btn btn-secondary btn-sm" id="map-toggle-chinese" onclick="toggleMapCategory('chinese')">🟢 중식</button>
+              <button class="btn btn-secondary btn-sm" id="map-toggle-western" onclick="toggleMapCategory('western')">🟣 양식/기타</button>
+              <button class="btn btn-secondary btn-sm" id="map-toggle-cafe" onclick="toggleMapCategory('cafe')">🟡 카페</button>
+            </div>
+            
+            <h4 style="margin-top:16px; margin-bottom:8px;">식당 리스트</h4>
+            <div style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1;" id="map-sidebar-list">
+              <!-- Dynamically populated list -->
+            </div>
+            
+            <button class="btn btn-accent btn-sm" onclick="requestGPSLocation()"><i class="fa-solid fa-location-crosshairs"></i> 내 위치 찾기 (GPS)</button>
+          </div>
+          
+          <!-- Map element -->
+          <div class="map-container-box">
+            <div id="map-element"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- P-09 CALENDAR VIEW -->
+      <section id="calendar-view" class="page-view">
+        <div class="calendar-view-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+            <div>
+              <h2 style="margin-bottom:4px;">밥약 캘린더</h2>
+              <p>확정된 선후배 밥약 일정 및 개인 약속 일정을 조회할 수 있습니다.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddPersonalScheduleModal()"><i class="fa-solid fa-plus"></i> 일정 추가</button>
+          </div>
+          
+          <div class="glass-panel">
+            <div class="calendar-header">
+              <div class="calendar-controls">
+                <button class="btn btn-secondary btn-sm" onclick="changeCalendarMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="calendar-month-year" id="calendar-month-year-label">2026년 6월</div>
+                <button class="btn btn-secondary btn-sm" onclick="changeCalendarMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+              </div>
+              
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-secondary btn-sm active" id="btn-cal-monthly" onclick="changeCalendarView('monthly')">월간</button>
+                <button class="btn btn-secondary btn-sm" id="btn-cal-weekly" onclick="changeCalendarView('weekly')">주간</button>
+              </div>
+            </div>
+            
+            <div class="calendar-grid" id="calendar-grid-container" style="margin-top:20px;">
+              <!-- Calendar grid header and days dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- P-10 MY PAGE VIEW -->
+      <section id="mypage-view" class="page-view">
+        <div class="profile-layout">
+          <!-- Profile Left Card -->
+          <div class="glass-panel profile-card">
+            <div class="profile-avatar-big" id="profile-avatar-char">송</div>
+            <h3 id="profile-name">송채운</h3>
+            <span class="profile-role-tag" id="profile-role-badge">선배 / 후배 (Both)</span>
+            
+            <p id="profile-bio" style="font-size:13px; text-align:center; font-style:italic; margin-bottom:20px;">
+              "안녕하세요! 불어불문학과 26학번 송채운입니다."
+            </p>
+            
+            <button class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:10px;" onclick="openProfileEditModal()"><i class="fa-solid fa-pen-to-square"></i> 프로필 편집</button>
+            
+            <div class="profile-stats-mini">
+              <div>
+                <h4 style="margin:0; font-size:16px;" id="profile-stat-count">4회</h4>
+                <p style="margin:0; font-size:11px;">총 밥약 횟수</p>
+              </div>
+              <div>
+                <h4 style="margin:0; font-size:16px;" id="profile-stat-joined">2026.03</h4>
+                <p style="margin:0; font-size:11px;">서비스 가입일</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- History Right Panel -->
+          <div class="glass-panel profile-detail-tab">
+            <div class="tab-nav">
+              <button class="tab-btn active" id="profile-tab-history" onclick="toggleProfileTab('history')">밥약 이력 조회</button>
+              <button class="tab-btn" id="profile-tab-reviews" onclick="toggleProfileTab('reviews')">내가 작성한 후기</button>
+            </div>
+            
+            <div id="profile-tab-content-container" style="margin-top: 10px;">
+              <!-- Dynamically populated past bapyaks or reviews -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    
+  </div>
+
+  <!-- ================= MODAL DIALOGS ================= -->
+  
+  <!-- 1. Email Verification Mock Modal -->
+  <div class="modal-overlay" id="email-verification-modal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:12px; display:flex; align-items:center; gap:8px;"><i class="fa-solid fa-envelope-open-text" style="color:var(--accent-gold);"></i> 이메일 인증 안내</h3>
+      <p style="font-size:13px; margin-bottom:20px;">가입하신 이메일(<strong id="verification-email-target">username@korea.ac.kr</strong>)로 임시 인증번호가 발송되었습니다. (테스트용 인증번호는 <strong>131107</strong> 입니다.)</p>
+      
+      <div class="form-group">
+        <label class="form-label" for="verification-code-input">인증번호 6자리</label>
+        <input type="text" id="verification-code-input" class="form-control" placeholder="131107 입력" maxlength="6" style="letter-spacing: 4px; text-align: center; font-size: 18px; font-weight: 700;">
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeVerificationModal()">취소</button>
+        <button class="btn btn-primary" onclick="submitVerificationCode()">인증 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Random Restaurant Wheel Modal -->
+  <div class="modal-overlay" id="random-restaurant-modal">
+    <div class="modal-content">
+      <h3 style="margin-bottom:10px; text-align:center;">🐯 안암 맛집 랜덤 룰렛</h3>
+      <p style="font-size:12px; color:var(--text-muted); text-align:center;">필터 조건에 맞는 최고의 맛집을 랜덤으로 1개 선정합니다.</p>
+      
+      <div class="random-wheel-container">
+        <div class="spinner-box" id="random-spinner">?</div>
+        <h4 id="random-result-name" style="margin-top:15px; font-size:20px; color:var(--accent-gold); display:none;">소담마루</h4>
+        <p id="random-result-desc" style="font-size:12px; display:none;">보쌈 정식과 낙지볶음이 맛있는 조용한 식당</p>
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button class="btn btn-secondary" onclick="closeRandomModal()">닫기</button>
+        <button class="btn btn-accent" id="btn-spin-again" onclick="spinWheel()">다시 돌리기</button>
+        <button class="btn btn-primary" id="btn-random-select" style="display:none;" onclick="selectRandomRestaurant()">이 식당으로 결정!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Reject Reason Modal -->
+  <div class="modal-overlay" id="reject-reason-modal">
+    <div class="modal-content">
+      <h3>밥약 거절 사유 선택</h3>
+      <p style="font-size:12px; margin-bottom:16px;">상대방 후배에게 전달될 거절 사유를 선택해 주세요.</p>
+      
+      <input type="hidden" id="reject-bapyak-id">
+      <div class="form-group">
+        <label class="form-label" for="reject-select">거절 사유</label>
+        <select id="reject-select" class="form-control" onchange="toggleRejectOtherText()">
+          <option value="일정 없음 (바쁜 시기)">시험기간/일정 과다 (바쁜 시기)</option>
+          <option value="개인 사정">개인 사정</option>
+          <option value="현재 밥약 한도 초과">이번 달 밥약 한도 초과</option>
+          <option value="기타">기타 (직접 작성)</option>
+        </select>
+      </div>
+      
+      <div class="form-group" id="reject-other-group" style="display:none;">
+        <label class="form-label" for="reject-other-text">직접 입력 (최대 50자)</label>
+        <input type="text" id="reject-other-text" class="form-control" placeholder="사유를 간단히 입력하세요" maxlength="50">
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeRejectModal()">취소</button>
+        <button class="btn btn-danger" onclick="submitBapyakReject()">거절 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Counter Proposal (반려/일정 변경) Modal -->
+  <div class="modal-overlay" id="proposal-modal">
+    <div class="modal-content" style="max-width: 500px;">
+      <h3>밥약 일정 변경 제안 (반려 조율)</h3>
+      <p style="font-size:12px; margin-bottom:16px;">후배에게 날짜, 시간, 혹은 가고 싶은 식당 변경을 제안합니다.</p>
+      
+      <input type="hidden" id="proposal-bapyak-id">
+      
+      <div class="form-group">
+        <label class="form-label" for="prop-date">제안 날짜</label>
+        <input type="date" id="prop-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="prop-time">제안 시간</label>
+        <input type="time" id="prop-time" class="form-control" value="12:00" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="prop-restaurant">제안 식당</label>
+        <select id="prop-restaurant" class="form-control" required>
+          <!-- Loaded dynamically -->
+        </select>
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeProposalModal()">취소</button>
+        <button class="btn btn-primary" onclick="submitBapyakProposal()">제안서 전송</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Profile Edit Modal -->
+  <div class="modal-overlay" id="profile-edit-modal">
+    <div class="modal-content">
+      <h3>프로필 편집</h3>
+      <p style="font-size:12px; margin-bottom:16px;">나의 프로필 정보 및 포지션을 설정합니다.</p>
+      
+      <div class="form-group">
+        <label class="form-label" for="edit-name">이름</label>
+        <input type="text" id="edit-name" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="edit-bio">한줄 자기소개 (최대 100자)</label>
+        <textarea id="edit-bio" class="form-control" rows="3" maxlength="100"></textarea>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">역할 (밥약 포지션)</label>
+        <select id="edit-role" class="form-control">
+          <option value="junior">후배 (밥 사달라고 요청하는 역할)</option>
+          <option value="senior">선배 (밥 사주는 역할)</option>
+          <option value="both">선배 & 후배 둘 다</option>
+        </select>
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeProfileEditModal()">취소</button>
+        <button class="btn btn-primary" onclick="submitProfileEdit()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Personal Schedule Modal -->
+  <div class="modal-overlay" id="personal-schedule-modal">
+    <div class="modal-content">
+      <h3>개인 일정 추가</h3>
+      <p style="font-size:12px; margin-bottom:16px;">캘린더에 개인 일정(스터디, 팀플, 약속 등)을 등록합니다.</p>
+      
+      <div class="form-group">
+        <label class="form-label" for="sched-title">일정명</label>
+        <input type="text" id="sched-title" class="form-control" placeholder="예: 알고리즘 스터디, 전공 과제 회의" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="sched-date">날짜</label>
+        <input type="date" id="sched-date" class="form-control" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="sched-time">시간</label>
+        <input type="time" id="sched-time" class="form-control" value="12:00">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="sched-memo">메모 (장소 등)</label>
+        <input type="text" id="sched-memo" class="form-control" placeholder="예: 하나스퀘어 지하 라운지" maxlength="50">
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeAddPersonalScheduleModal()">취소</button>
+        <button class="btn btn-primary" onclick="submitPersonalSchedule()">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Review Write Modal -->
+  <div class="modal-overlay" id="review-write-modal">
+    <div class="modal-content">
+      <h3>식당 비공개 후기 작성</h3>
+      <p style="font-size:12px; margin-bottom:16px;">함께 식사한 상대방 선배/후배에게는 보이지 않으며, 맛집 평점 산정에만 반영됩니다.</p>
+      
+      <input type="hidden" id="review-bapyak-id">
+      <input type="hidden" id="review-restaurant-id">
+      
+      <div class="form-group" style="text-align: center; margin-bottom: 24px;">
+        <label class="form-label" style="display:block; margin-bottom: 10px;">식사는 어떠셨나요? (별점 평가)</label>
+        <div style="font-size: 32px; color: var(--text-muted); cursor: pointer;" id="star-selector-container">
+          <span class="star-btn" onclick="selectReviewRating(1)">★</span>
+          <span class="star-btn" onclick="selectReviewRating(2)">★</span>
+          <span class="star-btn" onclick="selectReviewRating(3)">★</span>
+          <span class="star-btn" onclick="selectReviewRating(4)">★</span>
+          <span class="star-btn" onclick="selectReviewRating(5)">★</span>
+        </div>
+        <span id="rating-label" style="font-size: 13px; font-weight: 700; color: var(--accent-gold); margin-top: 6px; display: block;">3점 (보통이에요)</span>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="review-comment">텍스트 후기 작성 (최대 300자)</label>
+        <textarea id="review-comment" class="form-control" rows="4" placeholder="맛, 서비스, 밥약 대화 등을 자유롭게 기록해 보세요." maxlength="300"></textarea>
+      </div>
+      
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeReviewModal()">취소</button>
+        <button class="btn btn-primary" onclick="submitReview()">작성 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Calendar Day Details Dialog -->
+  <div class="modal-overlay" id="calendar-details-modal">
+    <div class="modal-content">
+      <h3 id="cal-detail-header">6월 25일 일정 상세</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">등록된 약속 목록입니다.</p>
+      
+      <div style="display:flex; flex-direction:column; gap:12px;" id="cal-detail-list">
+        <!-- Dynamically loaded list of day's events -->
+      </div>
+      
+      <div style="display:flex; justify-content:flex-end; margin-top:24px;">
+        <button class="btn btn-secondary" onclick="closeCalendarDetailsModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
